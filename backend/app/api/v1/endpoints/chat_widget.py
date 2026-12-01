@@ -91,6 +91,8 @@ def _session_to_wa_phone(session_id: str) -> str:
 
 async def _is_within_rate_limit(session_id: str) -> bool:
     """Sliding-window rate limit por session_id. True = dentro del límite."""
+    if not settings.REDIS_URL:
+        return True  # sin Redis configurado: fail open
     try:
         redis = await aioredis.from_url(settings.REDIS_URL, decode_responses=True)
         key = f"widget_rl:{session_id}"

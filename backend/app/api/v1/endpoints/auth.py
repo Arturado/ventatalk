@@ -46,6 +46,8 @@ def _slugify(text: str) -> str:
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
 async def register(body: RegisterRequest, db: AsyncSession = Depends(get_db)):
+    if get_settings().DEMO_MODE:
+        raise HTTPException(status_code=403, detail="Registro deshabilitado: este entorno es una demo.")
     # Verificar email único
     result = await db.execute(select(Business).where(Business.email == body.email))
     if result.scalar_one_or_none():

@@ -14,6 +14,7 @@ from alembic import context
 from app.models.base import Base
 from app.models import models  # noqa: F401 — registra los modelos en Base.metadata
 from app.core.config import get_settings
+from app.core.db_url import async_db_url
 
 settings = get_settings()
 config = context.config
@@ -25,7 +26,9 @@ if config.config_file_name is not None:
 target_metadata = Base.metadata
 
 # URL de la DB (sync para Alembic)
-config.set_main_option("sqlalchemy.url", settings.DATABASE_URL)
+_db_url, _connect_args = async_db_url(settings.DATABASE_URL)
+# `%` debe escaparse para configparser (contraseñas con caracteres especiales)
+config.set_main_option("sqlalchemy.url", _db_url.replace("%", "%%"))
 
 
 def run_migrations_offline() -> None:
@@ -51,6 +54,7 @@ async def run_async_migrations() -> None:
         config.get_section(config.config_ini_section, {}),
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
+        connect_args=_connect_args,
     )
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)

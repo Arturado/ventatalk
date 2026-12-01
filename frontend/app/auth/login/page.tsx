@@ -14,6 +14,25 @@ export default function LoginPage() {
   const { login } = useAuthStore();
   const router = useRouter();
 
+  // Credenciales de la cuenta demo (solo lectura). Se muestran solo si están definidas.
+  const demoEmail = process.env.NEXT_PUBLIC_DEMO_EMAIL;
+  const demoPassword = process.env.NEXT_PUBLIC_DEMO_PASSWORD;
+
+  const handleDemoLogin = async () => {
+    if (!demoEmail || !demoPassword) return;
+    setEmail(demoEmail);
+    setPassword(demoPassword);
+    setLoading(true);
+    try {
+      await login(demoEmail, demoPassword);
+      router.push("/dashboard");
+    } catch {
+      toast.error("No se pudo entrar a la demo");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -198,6 +217,23 @@ export default function LoginPage() {
                 Inicia sesión para entrar a tu bandeja unificada.
               </p>
             </header>
+
+            {demoEmail && demoPassword && (
+              <div className="mb-6 rounded-xl border border-[#10B981]/30 bg-[#10B981]/5 p-4">
+                <div className="text-[13px] font-semibold text-[#0e0e12]">Demo pública</div>
+                <p className="mt-1 text-[12.5px] text-[#5a5a6b]">
+                  Recorre el dashboard con datos ficticios de una tienda de bicicletas. Cuenta de solo lectura.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleDemoLogin}
+                  disabled={loading}
+                  className="mt-3 w-full rounded-lg bg-[#10B981] px-4 py-2 text-[13px] font-medium text-white transition hover:bg-[#0e9f6e] disabled:opacity-60"
+                >
+                  Entrar como demo
+                </button>
+              </div>
+            )}
 
             <form className="space-y-5" onSubmit={handleLogin}>
 

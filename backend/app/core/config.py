@@ -16,22 +16,23 @@ class Settings(BaseSettings):
 
     # DB
     DATABASE_URL: str
-    DATABASE_URL_SYNC: str
+    DATABASE_URL_SYNC: str = ""
 
     # Redis
-    REDIS_URL: str = "redis://redis:6379/0"
+    # Vacío = sin Redis (rate limiting desactivado, fail open)
+    REDIS_URL: str = ""
     CELERY_BROKER_URL: str = "redis://redis:6379/1"
     CELERY_RESULT_BACKEND: str = "redis://redis:6379/2"
 
     # OpenAI
-    OPENAI_API_KEY: str
+    OPENAI_API_KEY: str = ""  # vacío = IA desactivada (respuestas de fallback)
     OPENAI_EMBEDDING_MODEL: str = "text-embedding-3-small"
     OPENAI_CHAT_MODEL: str = "gpt-4o-mini"
     OPENAI_CHAT_TEMPERATURE: float = 0.3
 
     # Meta WhatsApp
-    META_VERIFY_TOKEN: str
-    META_APP_SECRET: str
+    META_VERIFY_TOKEN: str = ""
+    META_APP_SECRET: str = ""
     META_APP_ID: str = ""
     META_CONFIG_ID: str = ""
     WHATSAPP_API_VERSION: str = "v19.0"
@@ -57,6 +58,13 @@ class Settings(BaseSettings):
     STRIPE_PRICE_STARTER_ANNUAL: str = ""
     STRIPE_PRICE_PRO_ANNUAL: str = ""
     STRIPE_PRICE_MAX_ANNUAL: str = ""
+
+    # CORS: orígenes extra separados por coma (ej. previews de Vercel)
+    CORS_EXTRA_ORIGINS: str = ""
+
+    # Modo demo: bloquea registro y escrituras de la cuenta demo
+    DEMO_MODE: bool = False
+    DEMO_BUSINESS_ID: str = ""
 
     # Superadmin
     SUPERADMIN_EMAIL: str = ""

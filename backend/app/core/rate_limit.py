@@ -49,10 +49,15 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         return self.LIMITS["default"]
 
     async def dispatch(self, request: Request, call_next) -> Response:
-        if settings.APP_ENV in ("development", "testing"):
+        if settings.APP_ENV in ("development", "testing") or not self._redis_url:
             return await call_next(request)
 
-        client_ip = request.client.host if request.client else "unknown"
+        # Detrás de un proxy (Vercel, nginx) la IP real viene en X-Forwarded-For
+        forwarded = request.headers.get("x-forwarded-for")
+        if forwarded:
+            client_ip = forwarded.split(",")[0].strip()
+        else:
+            client_ip = request.client.host if request.client else "unknown"
         path = request.url.path
 
         # No aplicar rate limit a preflight OPTIONS
