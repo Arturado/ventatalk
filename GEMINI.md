@@ -1,31 +1,34 @@
 # VentaTalk — GEMINI.md (Estado del Proyecto & Contexto)
 
 > Documento de contexto activo para iteraciones con AI colaboradores.
-> Última actualización: Julio 2026 — v1.2.0 WordPress Plugin Ready
+> Última actualización: Diciembre 2026 — Demo pública en Vercel + Neon
 
 ---
 
 ## 1. Resumen Ejecutivo
 VentaTalk es un SaaS B2B multi-tenant de ventas asistidas por IA para WhatsApp + CRM orientado a PYMEs en Latinoamérica. 
-El enfoque actual está en la **presentación a inversionistas y cierre de clientes piloto**, priorizando el pulido estético, estabilidad del stack y experiencia de usuario en entorno Local/Sandbox.
+Discontinuado como negocio en 2026. Hoy el objetivo es una **demo pública estable** (https://app.ventatalk.com) para mostrar el producto y la arquitectura en entrevistas.
 
 ---
 
-## 2. Estado de la Infraestructura & Desarrollo Local
+## 2. Estado de la Infraestructura (actualizado 2026-12-01)
 
-### Entorno Local (Sincronizado & Operativo)
-- **Base de Datos:** PostgreSQL en Docker (`ventatalk_db`) con pgvector. 
-- **Migraciones Alembic:** Aplicadas de forma limpia hasta `fdadc6a23121_add_orders_and_coupons`.
-- **Usuario Dev:** `admin@ventatalk.com` / `admin123` (Business: `Dev Company`, slug: `dev-company`).
-- **Servidor API:** FastAPI corriendo en `http://localhost:8000` (`PYTHONPATH=. uvicorn app.main:app --reload`).
-- **Sandbox Meta WhatsApp:** Bot respondiendo end-to-end sobre catálogo real mediante System User permanente.
+> El proyecto se discontinuó como negocio y quedó publicado como **demo pública** para entrevistas. Detalle completo en `DEPLOY.md`.
 
-### Servidor Producción (VPS Donweb)
-- **Host:** `179.43.124.82` (SSH puerto `5743`, usuario `hanowar`).
-- **Hardening:** Containers non-root, UFW, Fail2ban, SSH key-only.
-- **Nginx Reverse Proxy:** 4 Server blocks activos (`ventatalk.com`, `app.`, `api.`, `admin.`).
+### Producción (Vercel + Neon)
+- **API:** Vercel `ventatalk-api` (Root `backend`, FastAPI) → https://api.ventatalk.com (Swagger en `/docs`, `APP_ENV=demo`).
+- **Dashboard:** Vercel `ventatalk-app` (Root `frontend`) → https://app.ventatalk.com, con botón "Entrar como demo".
+- **Landing:** Vercel `ventatalk-web` (repo `ventatalk-web`) → https://ventatalk.com.
+- **DB:** Neon `neon-ventatalk-db` (Postgres + pgvector). Migraciones Alembic hasta `009_plan_type_max`.
+- **Datos:** ficticios ("Bici Sur"), generados con `backend/seed_demo.py`. Los datos de los pilotos reales **no** se migraron.
+- **Modo demo:** `DEMO_MODE=true` → cuenta demo de solo lectura (403 en escrituras) y registro deshabilitado.
+- **Desactivado:** IA (sin `OPENAI_API_KEY`), Celery/Redis (no hay workers en serverless), chat widget de la landing, Stripe live.
+- **DNS:** Cloudflare personal, CNAME a Vercel con proxy desactivado. MX/TXT de Google Workspace intactos.
+- **Retirado:** VPS Donweb con Docker + nginx y los workflows de deploy por SSH.
 
----
+### Entorno Local
+- Docker Compose (`docker-compose.yml`) con pgvector, Redis, API, worker, beat y frontend.
+- Datos de prueba: `python seed_demo.py` (cuenta `demo@ventatalk.com`).
 
 ## 3. Stack Técnico
 
@@ -60,25 +63,21 @@ El plugin ha sido actualizado a la versión **1.2.0** con las siguientes mejoras
 
 ---
 
-## 6. Roadmap Priorizado (Estrategia "Producto Pulido")
+## 6. Roadmap (demo)
 
-### 🔴 P0 — Infraestructura & Despliegue Backend
-1. **Fix Deploy VPS v1.2.0 (Docker Hub Rate Limit):** Resolver el 429 de Docker Hub en VPS y reconstruir la imagen de la API.
-
-### 🟠 P1 — Re-onboarding Pilotos
-2. **Instalación v1.2.0:** Reinstalar plugin en **MP Cars** y **Clínica Cosmética**.
-3. **Sincronización Total:** Forzar sync de catálogos para asegurar que `product_url` esté poblado.
-
-### 🟡 P2 — Rediseño del Dashboard (`app.ventatalk.com`) & Demo
-4. **Rediseño UI/UX:** Aplicar nueva línea estética a secciones de contactos, leads y settings.
-5. **Seeders de Datos:** Poblar gráficos y conversaciones de prueba para demos.
-
----
+1. Reactivar IA cuando haya créditos de OpenAI: `OPENAI_API_KEY` en `ventatalk-api` y `NEXT_PUBLIC_CHAT_WIDGET_ENABLED=true` en `ventatalk-web`.
+2. Webhook WhatsApp serverless-safe (sin `BackgroundTasks`) antes de reactivar el bot.
+3. Follow-ups vía Vercel Cron o Queues en reemplazo de Celery beat.
+4. UX: validar la sesión en `middleware.ts` (parpadeo en `/`) y mostrar el mensaje del 403 demo.
+5. `ventatalk-web` a Next 15 y triage de Dependabot.
 
 ## 7. Lecciones Técnicas & Guardrails
 
 1. **Variables de Entorno Pydantic:** Pydantic Settings prioriza variables de shell sobre `.env`.
 2. **Carga de Modelos:** Centralizado en `app.models.models`.
 3. **Persistencia en Docker:** No borrar volúmenes ante fallos de auth; usar `ALTER USER` vía `docker exec`.
-4. **Regla de Oro Git:** Cambios locales → GitHub (`main`) → Deploy en VPS. NUNCA editar en caliente en el VPS.
+4. **Regla de Oro Git:** Cambios locales → GitHub (`main`) → Vercel despliega solo. Migraciones se corren a mano contra Neon (ver `DEPLOY.md`).
 5. **WordPress Admin CSS:** Encolar estilos custom únicamente en las páginas del plugin para evitar conflictos.
+6. **Neon + asyncpg:** asyncpg no acepta `sslmode`/`channel_binding` en la URL; `app/core/db_url.py` los quita y activa SSL. En Vercel se usa `NullPool`.
+7. **Enum `plan_type`:** la migración inicial lo creó como `starter|pro|business`, pero el modelo usa `max`. Corregido en `009_plan_type_max`.
+8. **Middlewares:** CORS debe ser el middleware más externo (último `add_middleware`) para que los 403/429 lleven headers CORS.
